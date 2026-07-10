@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<title>Penumbra Royale — Preguntas y Respuestas (defensa)</title>
+<style>
+  :root{ --ink:#1a1a24; --muted:#5a5a68; --line:#d8d8e0; --acc:#6a3aa0; --acc2:#2a6ac0;
+         --ok:#2a8a4a; --warn:#b06a1a; --bad:#b03030; --bg:#fff; --soft:#f4f2fa; }
+  *{box-sizing:border-box}
+  body{margin:0;background:#eceaf2;color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif;font-size:12px;line-height:1.55}
+  .page{background:var(--bg);width:820px;min-height:1160px;margin:18px auto;padding:44px 52px;box-shadow:0 2px 14px #0002;position:relative}
+  h1{font-size:25px;color:var(--acc);margin:0 0 2px}
+  h2{font-size:15px;color:#fff;background:var(--acc);padding:6px 12px;border-radius:6px;margin:20px 0 10px}
+  h2 .n{opacity:.7;font-weight:normal}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 6px}
+  .q{font-weight:bold;color:var(--acc2);font-size:12.5px;margin:2px 0 4px}
+  code{font-family:"Cascadia Code",Consolas,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;font-size:10.5px;color:#4a2a80}
+  table{border-collapse:collapse;width:100%;margin:6px 0;font-size:10.8px}
+  th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
+  th{background:var(--soft);color:var(--acc);font-size:10px}
+  ul{margin:4px 0 4px 18px;padding:0} li{margin:2px 0}
+  .diagram{font-family:"Cascadia Code",Consolas,monospace;white-space:pre;font-size:10px;line-height:1.4;
+           background:#0f0b1c;color:#cfe0f5;border-radius:9px;padding:14px 16px;margin:6px 0}
+  .ok{color:var(--ok);font-weight:bold} .warn{color:var(--warn);font-weight:bold} .bad{color:var(--bad);font-weight:bold}
+  .foot{position:absolute;bottom:18px;left:52px;right:52px;border-top:1px solid var(--line);padding-top:6px;color:#9a9aa8;font-size:9.5px;display:flex;justify-content:space-between}
+  .note{background:#f6f2ff;border-left:4px solid var(--acc);border-radius:6px;padding:7px 11px;margin:6px 0;font-size:11px}
+  @media print{ @page{size:A4;margin:0} body{background:#fff} .page{width:auto;min-height:auto;margin:0;box-shadow:none;padding:38px 44px;page-break-after:always} .page:last-child{page-break-after:auto} }
+</style>
+</head>
+<body>
+
+<!-- P1 -->
+<section class="page">
+  <h1>Penumbra Royale</h1>
+  <p class="sub">Preguntas y respuestas para la defensa · arquitectura de microservicios</p>
+
+  <h2><span class="n">P1.</span> ¿El proyecto cumple con los requisitos del encargo?</h2>
+  <p class="q">Respuesta: Sí, los cuatro requisitos de código, verificados en ejecución.</p>
+  <table>
+    <tr><th>#</th><th>Requisito</th><th>Cómo se cumple</th></tr>
+    <tr><td>1</td><td>Microservicios: 1 BFF + 2 microservicios</td><td>BFF (Node) + game-service (Java) + progression-service (Node) <span class="ok">✓</span></td></tr>
+    <tr><td>2</td><td>Frontend moderno + backend en distintos lenguajes</td><td>React + Vite · backend en Java y Node <span class="ok">✓</span></td></tr>
+    <tr><td>3</td><td>REST + persistencia con JPA o procedimientos almacenados</td><td>REST + Spring Data JPA + procedimiento almacenado <code>fn_rank_of</code> <span class="ok">✓</span></td></tr>
+    <tr><td>4</td><td>Pruebas unitarias ≥60% + patrones de diseño</td><td>42 pruebas: 88.6% / 96.2% / 84.2% / 82.3% + 8 patrones <span class="ok">✓</span></td></tr>
+  </table>
+
+  <h2><span class="n">P2.</span> ¿Por qué se dice que el juego “existía como monolito”?</h2>
+  <p class="q">Respuesta: porque fue nuestra primera versión, no un juego externo.</p>
+  <p>Primero construimos el juego completo como un <b>monolito</b> (JavaScript + un único servidor Node,
+  carpeta <code>codigo/</code>). Después lo <b>reestructuramos a microservicios</b> (carpeta <code>penumbra/</code>),
+  <b>reutilizando su motor</b> de juego. Ese recorrido “monolito → microservicios” es justamente lo que
+  <b>justifica la arquitectura</b> que pedía el encargo: muestra el contraste y el porqué de separar en servicios.</p>
+
+  <h2><span class="n">P3.</span> ¿Dónde está el frontend y cómo se accede?</h2>
+  <p class="q">Respuesta: en <code>penumbra/frontend/</code> (React + Vite).</p>
+  <ul>
+    <li><b>En producción</b> (Docker): el frontend está compilado y lo <b>sirve el BFF</b> → se abre en <code>http://localhost:8080</code>. No tiene puerto propio: el BFF lo sirve (patrón BFF).</li>
+    <li><b>En desarrollo</b>: <code>cd frontend &amp;&amp; npm run dev</code> → <code>http://localhost:5173</code>, con proxy de <code>/api</code> hacia el BFF.</li>
+  </ul>
+  <div class="foot"><span>Penumbra Royale · Preguntas y respuestas</span><span>Pág. 1</span></div>
+</section>
+
+<!-- P2 -->
+<section class="page">
+  <h2><span class="n">P4.</span> ¿Dónde está cada configuración del sistema?</h2>
+  <table>
+    <tr><th>Configuración</th><th>Archivo</th><th>Controla</th></tr>
+    <tr><td>Orquestación / puertos / credenciales</td><td><code>docker-compose.yml</code></td><td>Los 4 contenedores, env vars, puertos, volumen de datos</td></tr>
+    <tr><td>Tablas + procedimiento almacenado</td><td><code>db/init.sql</code></td><td>Esquemas <code>game</code>/<code>progression</code> + <code>fn_rank_of</code></td></tr>
+    <tr><td>BD del servicio Java (prod)</td><td><code>game-service/.../application.yml</code></td><td>Puerto 8081, JDBC a Postgres, esquema <code>game</code></td></tr>
+    <tr><td>BD del servicio Java (pruebas)</td><td><code>.../application-test.yml</code></td><td>H2 en memoria</td></tr>
+    <tr><td>BD del servicio Node + puerto</td><td><code>progression-service/src/index.js</code></td><td>Pool <code>pg</code>, puerto 8082</td></tr>
+    <tr><td>Puerto del BFF + URLs de servicios</td><td><code>bff/src/config.js</code></td><td>8080, <code>GAME_URL</code>, <code>PROGRESSION_URL</code></td></tr>
+    <tr><td>Enrutado + agregación del BFF</td><td><code>bff/src/api/gateway.js</code></td><td>El fan-out de <code>/api/scores</code></td></tr>
+    <tr><td>Proxy del frontend (dev) + build</td><td><code>frontend/vite.config.js</code></td><td>Dev en 5173, proxy <code>/api</code>→8080</td></tr>
+    <tr><td><b>Balance del juego</b> (elixir, tiempo, torres, IA)</td><td><code>frontend/src/engine/config/settings.js</code></td><td>RULES, TOWER, SANITY, DIFFICULTY</td></tr>
+    <tr><td><b>Cartas y mazo inicial</b></td><td><code>frontend/src/engine/config/cards.js</code></td><td>Las 17 cartas y <code>DEFAULT_DECK</code></td></tr>
+    <tr><td><b>Cofres, niveles, ligas, oro</b></td><td><code>engine/config/progression.js</code> <b>y</b> <code>progression-service/src/config/progression.js</code></td><td>Reglas de progresión (cliente + servidor)</td></tr>
+  </table>
+  <div class="note"><b>Ojo:</b> las reglas de progresión están por <b>duplicado a propósito</b> (cada microservicio es
+  autónomo): una copia en el cliente (previsualización/UI) y la <b>autoridad</b> en el progression-service.
+  Si cambias el balance de cofres/niveles, cámbialo en <b>ambas</b>.</div>
+  <div class="foot"><span>Penumbra Royale · Preguntas y respuestas</span><span>Pág. 2</span></div>
+</section>
+
+<!-- P3 -->
+<section class="page">
+  <h2><span class="n">P5.</span> ¿Qué pasa si se cae un microservicio? (Resiliencia)</h2>
+  <p class="q">Respuesta: el sistema degrada de forma controlada; no todo cae junto.</p>
+  <table>
+    <tr><th>Si se cae…</th><th>Sigue funcionando</th><th>Falla</th><th>Comportamiento</th></tr>
+    <tr><td><b>game-service</b> (Java)</td><td>El juego (corre en el navegador), la colección</td><td>Login, ranking, guardar partida</td><td>El BFF devuelve <span class="bad">502</span>; se puede jugar, pero no se guarda</td></tr>
+    <tr><td><b>progression-service</b> (Node)</td><td>El juego, guardar la partida, ranking</td><td>Cofres, mejorar cartas</td><td><span class="warn">Degradación elegante</span>: la partida se guarda; <code>reward/progress = null</code></td></tr>
+    <tr><td><b>BFF</b></td><td>—</td><td>Todo (es el único punto de entrada)</td><td><span class="bad">SPOF</span>: se mitiga con réplicas (es stateless)</td></tr>
+    <tr><td><b>PostgreSQL</b></td><td>El juego (cliente)</td><td>Toda persistencia</td><td>Los servicios fallan → 502/500</td></tr>
+  </table>
+
+  <p class="q" style="margin-top:12px">Diagrama de cada escenario de caída (✗ = ruptura):</p>
+  <div class="diagram">ESCENARIO A · cae game-service (Java)
+   Navegador ─▶ BFF ─✗─▶ game-service        502 en login/ranking/guardar
+                  └────▶ progression (ok)     ► el JUEGO sigue (corre en el navegador)
+
+ESCENARIO B · cae progression-service (Node)   ◀── degradación elegante
+   Navegador ─▶ BFF ─────▶ game-service (ok)  ► la partida SÍ se guarda (score + rank)
+                  └──✗──▶ progression          ► reward/progress = null
+                                                 (la progresión NO bloquea el registro)
+
+ESCENARIO C · cae el BFF
+   Navegador ─✗─▶ (nada)                       ► punto único de fallo (SPOF)
+                                                 mitigación: varias réplicas del BFF
+
+ESCENARIO D · cae PostgreSQL
+   BFF ─▶ game-service ────✗─▶ BD              ► ambos servicios fallan
+   BFF ─▶ progression ─────✗─▶ BD                respuesta 502 / 500</div>
+
+  <div class="note">La <b>degradación elegante</b> del Escenario B está implementada de verdad en
+  <code>bff/src/api/gateway.js</code>: el <code>await</code> a la progresión va en su propio
+  <code>try/catch</code>, por lo que un fallo ahí <b>no bloquea</b> el guardado de la partida.
+  <br><b>Honestidad:</b> no hay <i>circuit breaker</i>, reintentos ni cola de mensajes; en producción se
+  añadirían (Resilience4j, reintentos con backoff, réplicas del BFF/Postgres y persistencia asíncrona).</div>
+  <div class="foot"><span>Penumbra Royale · Preguntas y respuestas</span><span>Pág. 3</span></div>
+</section>
+
+<!-- P4 -->
+<section class="page">
+  <h2><span class="n">P6.</span> ¿Cuáles son las reglas de negocio y dónde se aplican?</h2>
+  <p class="q">Hay dos tipos: reglas de NEGOCIO (backend, autoridad) y reglas de JUGABILIDAD (motor del cliente).</p>
+
+  <p class="q" style="color:var(--acc)">A) Reglas de negocio del BACKEND (integridad y anti-trampa)</p>
+  <table>
+    <tr><th>Regla de negocio</th><th>Dónde se aplica</th></tr>
+    <tr><td>Usuario válido (3–16 alfanumérico) y contraseña (4–40)</td><td><code>game-service · AccountService</code></td></tr>
+    <tr><td>No permitir usuario duplicado (409)</td><td><code>AccountService.register()</code></td></tr>
+    <tr><td>Contraseña con hash PBKDF2 + sal, comparación en tiempo constante</td><td><code>PasswordHasher.java</code></td></tr>
+    <tr><td><b>Fórmula de puntuación</b> (resultado + coronas + cordura + dificultad + bonus rapidez)</td><td><code>DefaultScoreCalculator.java</code> (Strategy)</td></tr>
+    <tr><td>Validación/normalización de la partida (dificultad 0–2, resultado válido, <i>clamps</i>)</td><td><code>ScoreFactory.java</code> (Factory)</td></tr>
+    <tr><td>Nombre <b>verificado por token</b> (anti-suplantación)</td><td><code>ScoreService</code> + <code>SessionStore</code></td></tr>
+    <tr><td>Ranking = nº de puntuaciones mayores + 1</td><td><code>ScoreService</code> y el SP <code>game.fn_rank_of</code></td></tr>
+    <tr><td>Perfil nuevo: 100 oro, 0 trofeos, temporada 1</td><td><code>progression-service · loadProfile()</code></td></tr>
+    <tr><td><b>Recompensa</b>: oro/Δtrofeos por resultado, cofre según coronas, máx. 4, trofeos ≥ 0</td><td><code>awardMatch()</code> + <code>config/progression.js</code></td></tr>
+    <tr><td><b>Abrir cofre</b> (valida índice, reparte oro+cartas, consume)</td><td><code>openChest()</code> + <code>chestFactory.js</code></td></tr>
+    <tr><td><b>Mejorar carta</b> (nivel&lt;7, cartas ≥ req., oro ≥ coste → consume y sube)</td><td><code>upgradeCard()</code></td></tr>
+    <tr><td>Liga por trofeos (7 umbrales) · +10% stats por nivel</td><td><code>config/progression.js</code> (<code>leagueOf</code>, <code>levelMultiplier</code>)</td></tr>
+  </table>
+
+  <p class="q" style="color:var(--acc);margin-top:10px">B) Reglas de JUGABILIDAD (motor del cliente, <code>frontend/src/engine/</code>)</p>
+  <table>
+    <tr><th>Regla de juego</th><th>Dónde se aplica</th></tr>
+    <tr><td>Despliegue solo en tu mitad, coste de elixir, hechizos en cualquier parte</td><td><code>controller.js · handleTap()</code></td></tr>
+    <tr><td>Combate, targeting, pathing por puentes, torres atacan, rey dormido</td><td><code>systems/combat.js</code>, <code>combatCore.js</code></td></tr>
+    <tr><td>Economía de elixir (regen, doble/triple) · cordura · IA por dificultad</td><td><code>systems/economy.js</code>, <code>sanity.js</code>, <code>ai.js</code></td></tr>
+    <tr><td>Fin de partida (rey caído o tiempo) y resultado</td><td><code>controller.js · finish()</code></td></tr>
+    <tr><td>Balance (valores de torres, elixir, cartas)</td><td><code>config/settings.js</code>, <code>cards.js</code></td></tr>
+  </table>
+  <div class="note"><b>Principio clave:</b> el servidor <b>no confía en el cliente</b>. Aunque el juego corra en el
+  navegador, game-service <b>recalcula la puntuación</b> a partir de los hechos y <b>verifica el nombre por token</b>.
+  Por eso las reglas “duras” viven en los microservicios (la autoridad).</div>
+  <div class="foot"><span>Penumbra Royale · Preguntas y respuestas</span><span>Pág. 4</span></div>
+</section>
+
+<!-- P5 -->
+<section class="page">
+  <h2>Conclusión</h2>
+  <p>Penumbra Royale pasó de <b>monolito a una arquitectura de microservicios</b> completa y funcional:
+  un <b>BFF</b> que unifica la API y agrega el trabajo de <b>dos microservicios políglotas</b> —game-service en
+  Java (Spring Boot + JPA) y progression-service en Node—, un <b>frontend en React</b>, e integración por
+  <b>REST</b> con persistencia en <b>PostgreSQL</b> mediante <b>JPA y un procedimiento almacenado</b>.</p>
+  <p>Las <b>reglas de negocio</b> (cuentas, puntuación, economía) viven en los <b>microservicios</b> —la autoridad,
+  para integridad y anti-trampa—; las <b>reglas de jugabilidad</b> están en el <b>motor del cliente</b>; y el
+  sistema <b>degrada de forma controlada</b> ante caídas (la progresión no bloquea el guardado de la partida y
+  el juego se sigue jugando en el navegador).</p>
+  <p>La calidad quedó respaldada con <b>42 pruebas unitarias por encima del 82% de cobertura</b> y <b>patrones de
+  diseño</b> que garantizan bajo acoplamiento y mantenibilidad, con todo <b>orquestado por Docker</b> y verificado
+  de punta a punta. <b>En definitiva: un producto que responde por completo al encargo del cliente.</b></p>
+  <div class="foot"><span>Penumbra Royale · Preguntas y respuestas</span><span>Pág. 5</span></div>
+</section>
+
+</body>
+</html>

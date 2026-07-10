@@ -1,0 +1,20 @@
+{
+  "name": "penumbra-bff",
+  "version": "1.0.0",
+  "description": "Backend For Frontend: sirve el SPA, agrega los microservicios (game + progression) y hospeda el WebSocket de tiempo real.",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "supertest": "^7.0.0",
+    "vitest": "^2.1.8",
+    "@vitest/coverage-v8": "^2.1.8"
+  }
+}

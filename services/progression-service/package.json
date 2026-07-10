@@ -1,0 +1,22 @@
+{
+  "name": "progression-service",
+  "version": "1.0.0",
+  "description": "Microservicio de progresión (oro, cofres, niveles de carta, ligas) — Node/Express + PostgreSQL",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "pg-mem": "^3.0.5",
+    "supertest": "^7.0.0",
+    "vitest": "^2.1.8",
+    "@vitest/coverage-v8": "^2.1.8"
+  }
+}

@@ -1,0 +1,21 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: game-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:penumbra}
+    username: ${DB_USER:penumbra}
+    password: ${DB_PASSWORD:penumbra}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      # El esquema (tablas + procedimiento almacenado) lo crea db/init.sql.
+      ddl-auto: none
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: game
+        jdbc:
+          time_zone: UTC

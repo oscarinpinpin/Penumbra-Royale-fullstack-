@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Penumbra Royale — Arquitectura de Microservicios</title>
+<style>
+  :root{
+    --bg:#0a0812; --bg2:#0f0b1c; --panel:#140f24; --ink:#e8dcc8; --muted:#9a8a7a;
+    --gold:#c8a060; --acc:#8a5ac5; --acc2:#4080c0; --green:#40b060; --line:#2a2038;
+    --java:#e0803a; --node:#40a050; --react:#4bb8d8; --pg:#5090c0;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:radial-gradient(1200px 800px at 50% -10%, #16112a, var(--bg)); color:var(--ink);
+       font-family:system-ui,Segoe UI,sans-serif; overflow:hidden}
+  #deck{height:100vh;width:100vw;position:relative}
+  .slide{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;
+         padding:4vh 7vw;animation:fade .35s ease}
+  .slide.active{display:flex}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  h1{font-size:3.2rem;color:var(--gold);letter-spacing:3px;margin:.2rem 0}
+  h2{font-size:2rem;color:var(--gold);letter-spacing:2px;margin:0 0 1.4rem;border-bottom:1px solid var(--line);padding-bottom:.6rem}
+  h3{color:var(--acc2);margin:.8rem 0 .3rem;font-size:1.05rem;letter-spacing:1px}
+  p,li{font-size:1.15rem;line-height:1.6}
+  .sub{color:var(--muted);font-size:1.3rem}
+  .tag{color:var(--muted);font-size:.95rem}
+  ul{margin:.3rem 0}
+  li{margin:.35rem 0}
+  b{color:#fff}
+  .cols{display:flex;gap:2.5rem}
+  .cols>div{flex:1}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1rem 1.2rem;margin:.4rem 0}
+  .pill{display:inline-block;padding:.15rem .6rem;border-radius:20px;font-size:.85rem;border:1px solid var(--line);margin:.15rem}
+  .pill.java{color:var(--java);border-color:var(--java)}
+  .pill.node{color:var(--node);border-color:var(--node)}
+  .pill.react{color:var(--react);border-color:var(--react)}
+  .pill.pg{color:var(--pg);border-color:var(--pg)}
+  code,pre{font-family:"Cascadia Code",Consolas,monospace}
+  pre{background:#06040c;border:1px solid var(--line);border-radius:10px;padding:1rem;font-size:.95rem;overflow:auto;color:#cfe6ff}
+  .kw{color:#c090f0}.str{color:#7cd28a}.cmt{color:#5a6a7a}
+  table{border-collapse:collapse;width:100%;font-size:1.05rem}
+  th,td{border:1px solid var(--line);padding:.55rem .8rem;text-align:left}
+  th{color:var(--gold);background:#120d20;font-size:.9rem;letter-spacing:1px}
+  td b{color:var(--green)}
+  .big-num{font-size:2.4rem;color:var(--green);font-weight:bold}
+  .diagram{font-family:monospace;white-space:pre;line-height:1.35;font-size:1rem;color:#bcd;
+           background:#06040c;border:1px solid var(--line);border-radius:12px;padding:1.2rem}
+  .rub{color:var(--acc);font-weight:bold;font-size:.9rem;letter-spacing:1px}
+  .foot{position:absolute;bottom:2.2vh;left:0;right:0;display:flex;justify-content:space-between;
+        padding:0 7vw;color:var(--muted);font-size:.85rem}
+  .bar{position:absolute;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .3s}
+  .center{align-items:center;text-align:center}
+  .kpis{display:flex;gap:1.5rem;justify-content:center;margin-top:1rem;flex-wrap:wrap}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1rem 1.4rem;text-align:center;min-width:150px}
+  .kpi small{display:block;color:var(--muted);font-size:.8rem;letter-spacing:1px}
+  .hint{position:absolute;bottom:2.2vh;left:50%;transform:translateX(-50%);color:#4a4458;font-size:.8rem}
+  /* --- Impresión / PDF: todas las diapositivas, una por página --- */
+  @media print {
+    @page { size: 1280px 720px; margin: 0; }
+    html,body{height:auto;overflow:visible;background:#0a0812 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    #deck{height:auto}
+    .bar,.hint{display:none !important}
+    .slide{position:relative !important;display:flex !important;height:720px;width:1280px;
+           page-break-after:always;break-after:page;animation:none;overflow:hidden}
+    .slide:last-child{page-break-after:auto;break-after:auto}
+  }
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<div id="deck">
+
+  <!-- 1 -->
+  <section class="slide center">
+    <div style="font-size:4rem">🌑</div>
+    <h1>PENUMBRA ROYALE</h1>
+    <p class="sub">Reingeniería a una arquitectura de <b>microservicios</b></p>
+    <div class="kpis">
+      <span class="pill react">React + Vite</span>
+      <span class="pill node">BFF · Node/Express</span>
+      <span class="pill java">Java · Spring Boot · JPA</span>
+      <span class="pill node">Node · Express</span>
+      <span class="pill pg">PostgreSQL</span>
+    </div>
+    <p class="tag" style="margin-top:2rem">[Tu nombre] · [Asignatura] · 2026</p>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <h2>El encargo del cliente</h2>
+    <div class="cols">
+      <div>
+        <h3>Requisitos técnicos</h3>
+        <ul>
+          <li>Arquitectura de <b>microservicios</b>: un <b>BFF</b> y <b>dos microservicios</b>.</li>
+          <li>Frontend con <b>framework moderno</b> + backend en <b>distintos lenguajes</b>.</li>
+          <li>Integración por <b>API REST</b> y persistencia con <b>JPA o procedimientos almacenados</b>.</li>
+          <li>Pruebas unitarias con <b>≥60% de cobertura</b> y <b>patrones de diseño</b>.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>El producto</h3>
+        <p>Un juego RTS de horror estilo <i>Clash Royale</i>: dos torres, un río con puentes,
+        despliegue de cartas por elixir, mecánica de “cordura”, cuentas, ranking y progresión
+        (oro, cofres, niveles de carta, ligas).</p>
+        <div class="card">La lógica del juego ya existía como <b>monolito</b>. El reto: <b>reestructurarla</b>
+        en un sistema distribuido que cumpla el encargo.</div>
+      </div>
+    </div>
+    <div class="foot"><span>Penumbra Royale</span><span class="rub">Contexto</span></div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <h2>Técnica de ideación: descomposición por dominio</h2>
+    <p>Aplicamos <b>Domain-Driven Decomposition</b>: partir el sistema por
+    <b>contextos acotados</b> (bounded contexts) con datos y ciclos de vida propios.</p>
+    <div class="cols">
+      <div class="card">
+        <h3 style="color:var(--java)">🎮 game-service</h3>
+        <p><b>Identidad y resultados competitivos.</b> Reglas de integridad fuertes,
+        transacciones, consultas agregadas de ranking.</p>
+        <p class="tag">→ Java + Spring Boot + JPA (tipado fuerte, madurez).</p>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--node)">📈 progression-service</h3>
+        <p><b>Economía del jugador.</b> Estado mutable por jugador: oro, cofres,
+        colección, ligas. Iteración ágil.</p>
+        <p class="tag">→ Node + Express (rápido, JSON nativo).</p>
+      </div>
+    </div>
+    <div class="card"><b>¿Por qué un BFF?</b> El frontend necesita <b>una sola API cohesionada</b> y no debe
+    conocer la topología interna. El BFF <b>agrega</b>: p. ej. “registrar partida” = persistir en
+    game-service <i>y</i> premiar en progression-service, en una única llamada.</div>
+    <div class="foot"><span>Penumbra Royale</span><span class="rub">Punto 5 · Ideación</span></div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <h2>Arquitectura de la solución</h2>
+    <div class="diagram">   navegador ──▶  BFF  (Node/Express, :8080)          Backend For Frontend
+   (React SPA)     · sirve el SPA React                · punto único de entrada
+                   · agrega los microservicios         · patrón API Gateway
+                        │ REST            │ REST
+          ┌─────────────▼────┐       ┌────▼─────────────────────┐
+          │  game-service     │       │  progression-service      │
+          │  Java 21 + Spring │       │  Node + Express           │
+          │  Boot + JPA :8081 │       │  oro · cofres · ligas :8082│
+          │  · cuentas/rank   │       └───────────┬───────────────┘
+          │  · PROC. ALMAC.   │                   │
+          └─────────┬─────────┘                   │
+                    │  JPA/SQL          SQL        │
+                    └──────────┬───────────────────┘
+                     ┌─────────▼─────────┐
+                     │   PostgreSQL       │  esquemas: game / progression
+                     └────────────────────┘  + función y procedimiento almacenado</div>
+    <div class="foot"><span>Penumbra Royale</span><span class="rub">Puntos 1 · 7</span></div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide">
+    <h2>Lenguajes y tecnologías, y cómo se integran</h2>
+    <table>
+      <tr><th>Capa</th><th>Tecnología</th><th>Rol</th></tr>
+      <tr><td>Frontend</td><td><span class="pill react">React 18 + Vite</span></td><td>SPA: menú, ranking, colección y el motor del juego montado en un componente</td></tr>
+      <tr><td>BFF</td><td><span class="pill node">Node + Express</span></td><td>Sirve el SPA y <b>agrega/enruta</b> los microservicios (API Gateway)</td></tr>
+      <tr><td>Microservicio 1</td><td><span class="pill java">Java 21 · Spring Boot · JPA</span></td><td>Cuentas, partidas, ranking + procedimiento almacenado</td></tr>
+      <tr><td>Microservicio 2</td><td><span class="pill node">Node · Express · pg</span></td><td>Progresión (oro, cofres, niveles, ligas)</td></tr>
+      <tr><td>Persistencia</td><td><span class="pill pg">PostgreSQL 16</span></td><td>Un esquema por servicio; JPA y SPs</td></tr>
+      <tr><td>Orquestación</td><td><span class="pill">Docker Compose</span></td><td>Un comando levanta todo el sistema</td></tr>
+    </table>
+    <p style="margin-top:1rem"><b>Integración:</b> HTTP/REST + JSON entre capas. El navegador solo habla con el BFF;
+    el BFF habla con los microservicios por su nombre de red; los microservicios hablan con PostgreSQL.</p>
+    <div class="foot"><span>Penumbra Royale</span><span class="rub">Punto 6 · Tecnologías</span></div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide">
+    <h2>Frontend — React (framework moderno)</h2>
+    <div class="cols">
+      <div>
+        <h3>Componentes</h3>
+        <ul>
+          <li><code>Home</code> · <code>Login</code> · <code>Ranking</code> · <code>Collection</code></li>
+          <li><code>Game</code>: monta un <code>&lt;canvas&gt;</code> y ejecuta el motor</li>
+          <li>Estado con hooks (<code>useState</code>/<code>useEffect</code>)</li>
+          <li>Cliente API único (<code>api.js</code>) hacia el BFF</li>
+        </ul>
+        <h3>Reutilización del motor</h3>
+        <p>El motor puro del juego (combate, IA, render) se copió en <code>src/engine/</code>
+        y un <b>controlador</b> lo dirige sin acoplarse al DOM: React posee el ciclo de vida,
+        el motor dibuja en el canvas y emite el HUD por callback.</p>
+      </div>
+      <div>
+        <pre><span class="cmt">// Game.jsx — montar el motor en React</span>
+useEffect(() => {
+  <span class="kw">const</span> engine = <span class="kw">createEngine</span>(canvasRef.current, {
+    difficulty, cardLevels, audio,
+    onHud: setHud,          <span class="cmt">// HUD → estado React</span>
+    onEnd: <span class="kw">async</span> (r) => {
+      <span class="kw">await</span> api.<span class="kw">submitScore</span>(r); <span class="cmt">// → BFF</span>
+    },
+  });
+  engine.<span class="kw">start</span>();
+  <span class="kw">return</span> () => engine.<span class="kw">stop</span>();
+}, []);</pre>
+      </div>
+    </div>
+    <div class="foot"><span>Penumbra Royale</span><span class="rub">Puntos 2 · 6</span></div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide">
+    <h2>El BFF y su patrón estrella: agregación</h2>
+    <p>Una sola llamada del frontend se <b>reparte</b> a los dos microservicios y el BFF
+    <b>combina</b> las respuestas. El frontend no sabe que hay dos servicios detrás.</p>
+    <pre><span class="cmt">// bff/src/api/gateway.js — POST /api/scores</span>
+<span class="kw">const</span> scoreRes = <span class="kw">await</span> forward(gameBase, <span class="str">'/scores'</span>, { method:<span class="str">'POST'</span>, body });      <span class="cmt">// game-service</span>
+<span class="kw">const</span> player   = scoreRes.data.score.player;                                    <span class="cmt">// nombre verificado</span>
+<span class="kw">const</span> award    = <span class="kw">await</span> forward(progressionBase, <span class="str">'/progress/award'</span>, {          <span class="cmt">// progression-service</span>
+  method:<span class="str">'POST'</span>, body:{ player, result, crownsFor } });
+res.<span class="kw">json</span>({ ...scoreRes.data, progress: award.progress, reward: award.reward }); <span class="cmt">// combinado</span></pre>
+    <div class="card">Verificado en vivo: una llamada devolvió <b>score:2155, rank:1</b> (game-service)
+    <b>+ reward:{gold:25, trophies:30, chest:'gold'}</b> (progression-service).</div>
+    <div class="foot"><span>Penumbra Royale</span><span class="rub">Punto 7 · Integración</span></div>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide">
+    <h2>Microservicio Java — JPA + procedimiento almacenado</h2>
+    <div class="cols">
+      <div>
+        <h3>Persistencia con JPA</h3>
+        <pre><span class="cmt">// Repository (Spring Data JPA)</span>
+<span class="kw">interface</span> ScoreRepository
+    <span class="kw">extends</span> JpaRepository&lt;Score, Long&gt; {
+  <span class="kw">long</span> countByScoreGreaterThan(<span class="kw">int</span> s);
+}</pre>
+        <h3>Procedimiento / función almacenada</h3>
+        <pre><span class="cmt">-- db/init.sql (PostgreSQL)</span>
+<span class="kw">CREATE FUNCTION</span> game.fn_rank_of(p_score INT)
+<span class="kw">RETURNS</span> INT <span class="kw">AS</span> $$
+  <span class="kw">SELECT</span> COUNT(*)+1 <span class="kw">FROM</span> game.scores
+  <span class="kw">WHERE</span> score &gt; p_score; $$ <span class="kw">LANGUAGE</span> sql;</pre>
+      </div>
+      <div>
+        <h3>Capas y patrones</h3>
+        <ul>
+          <li><b>Controller</b> → <b>Service</b> → <b>Repository</b> → BD</li>
+          <li><b>DTO</b> (records) en las fronteras</li>
+          <li><b>Strategy</b>: <code>ScoreCalculator</code> (fórmula intercambiable)</li>
+          <li><b>Factory</b>: <code>ScoreFactory</code> (valida y crea la entidad)</li>
+          <li><b>Inyección de dependencias</b> por constructor (Spring)</li>
+        </ul>
+        <div class="card">La puntuación se calcula <b>en el servidor</b> (no se confía en el cliente):
+        anti-trampa y coherencia del ranking.</div>
+      </div>
+    </div>
+    <div class="foot"><span>Penumbra Royale</span><span class="rub">Puntos 3 · 6</span></div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <h2>Microservicio Node — progresión</h2>
+    <div class="cols">
+      <div>
+        <h3>Responsabilidad</h3>
+        <ul>
+          <li>Oro y trofeos por partida</li>
+          <li>Cofres (madera / plata / oro) y su botín</li>
+          <li>Niveles de carta (consumen cartas + oro)</li>
+          <li>Ligas por trofeos</li>
+        </ul>
+        <h3>Capas y patrones</h3>
+        <ul>
+          <li><b>Routes</b> → <b>Service</b> → <b>Repository</b> (pg)</li>
+          <li><b>Factory</b>: <code>chestFactory</code> con RNG inyectable</li>
+          <li><b>Inyección</b> del <code>pool</code> de PostgreSQL</li>
+        </ul>
+      </div>
+      <div>
+        <pre><span class="cmt">// service: otorgar recompensas</span>
+<span class="kw">async</span> awardMatch(player, { result, crownsFor }) {
+  <span class="kw">const</span> p = <span class="kw">await</span> loadProfile(player);
+  p.gold     += goldForResult(result);
+  p.trophies  = Math.max(0, p.trophies + trophyDelta(result));
+  <span class="kw">if</span> (p.chests.length &lt; CAP)
+    p.chests.push(chestForResult(result, crownsFor));
+  <span class="kw">await</span> save(p);
+  <span class="kw">return</span> { progress: publicProfile(p), reward };
+}</pre>
+      </div>
+    </div>
+    <div class="foot"><span>Penumbra Royale</span><span class="rub">Puntos 1 · 6</span></div>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide">
+    <h2>Integración y escalabilidad</h2>
+    <div class="cols">
+      <div>
+        <h3>Un flujo de punta a punta</h3>
+        <ol>
+          <li>El jugador termina una partida en <b>React</b>.</li>
+          <li>React → <code>POST /api/scores</code> al <b>BFF</b>.</li>
+          <li>BFF → <b>game-service</b> (persiste + rank con <b>JPA</b>).</li>
+          <li>BFF → <b>progression-service</b> (oro/cofre).</li>
+          <li>BFF combina y responde; React actualiza HUD y colección.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>¿Por qué escala?</h3>
+        <ul>
+          <li>Cada servicio se <b>despliega y escala por separado</b> (réplicas independientes).</li>
+          <li><b>Base de datos por servicio</b> (esquemas aislados): sin acoplamiento de datos.</li>
+          <li>El <b>BFF desacopla</b> al frontend de la topología: se pueden añadir servicios sin tocar el cliente.</li>
+          <li>Contenedores <b>stateless</b> (sesión/estado externalizables).</li>
+        </ul>
+        <div class="card"><code>docker compose up --build</code> levanta los 4 servicios + PostgreSQL.</div>
+      </div>
+    </div>
+    <div class="foot"><span>Penumbra Royale</span><span class="rub">Punto 7 · Escalabilidad</span></div>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide center">
+    <h2>Pruebas unitarias y cobertura (≥60%)</h2>
+    <table style="max-width:900px;margin:0 auto">
+      <tr><th>Componente</th><th>Framework</th><th>Tests</th><th>Cobertura líneas</th></tr>
+      <tr><td>game-service</td><td>JUnit 5 + Spring Test + H2</td><td>14</td><td><b>88.6%</b></td></tr>
+      <tr><td>progression-service</td><td>Vitest + pg-mem</td><td>10</td><td><b>96.2%</b></td></tr>
+      <tr><td>bff</td><td>Vitest + supertest</td><td>5</td><td><b>84.2%</b></td></tr>
+      <tr><td>frontend</td><td>Vitest + Testing Library</td><td>13</td><td><b>82.3%</b></td></tr>
+    </table>
+    <p style="margin-top:1.2rem">Las pruebas <b>no dependen de una BD real</b>: game-service usa <b>H2</b> y
+    progression-service usa <b>pg-mem</b> (Postgres en memoria), gracias a la <b>inyección de dependencias</b>.</p>
+    <p class="tag">JaCoCo <b>falla el build</b> si la cobertura baja del 60% → calidad garantizada por el pipeline.</p>
+    <div class="foot"><span>Penumbra Royale</span><span class="rub">Punto 8 · Pruebas</span></div>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide">
+    <h2>Patrones de diseño → calidad y mantenibilidad</h2>
+    <table>
+      <tr><th>Patrón</th><th>Dónde</th><th>Qué mejora</th></tr>
+      <tr><td>BFF / API Gateway</td><td>bff/gateway.js</td><td>Desacopla el frontend de los servicios</td></tr>
+      <tr><td>Repository</td><td>Spring Data JPA · pg</td><td>Aísla el acceso a datos, testeable</td></tr>
+      <tr><td>DTO</td><td>records / respuestas</td><td>Contratos claros entre capas</td></tr>
+      <tr><td>Service Layer</td><td>*Service</td><td>Lógica de negocio centralizada</td></tr>
+      <tr><td>Strategy</td><td>ScoreCalculator</td><td>Fórmula intercambiable sin tocar el resto</td></tr>
+      <tr><td>Factory</td><td>ScoreFactory · chestFactory</td><td>Creación validada, RNG inyectable (testeable)</td></tr>
+      <tr><td>Inyección de dependencias</td><td>Spring · pool/fetch</td><td>Bajo acoplamiento → pruebas con H2/pg-mem</td></tr>
+    </table>
+    <div class="foot"><span>Penumbra Royale</span><span class="rub">Punto 8 · Patrones</span></div>
+  </section>
+
+  <!-- 13 -->
+  <section class="slide">
+    <h2>Demo en vivo</h2>
+    <ol>
+      <li><code>docker compose up --build</code> → 4 servicios + PostgreSQL en segundos.</li>
+      <li>Abrir <b>http://localhost:8080</b> → <b>Home de React</b>.</li>
+      <li><b>Jugar</b> una partida (el motor corre dentro de React) → al terminar se registra vía BFF.</li>
+      <li><b>Ranking</b>: la partida aparece (game-service + JPA).</li>
+      <li><b>Colección</b>: oro, trofeos, liga y cofre otorgados (progression-service).</li>
+      <li>Mostrar el <b>procedimiento almacenado</b>: <code>GET :8081/scores/rank-sp?score=100</code> → <code>{rank}</code>.</li>
+      <li>Mostrar la <b>agregación</b> del BFF en la respuesta de <code>/api/scores</code>.</li>
+    </ol>
+    <div class="card">Plan B si falla la red: <code>mvn verify</code> y <code>npm run coverage</code> muestran los tests y la cobertura.</div>
+    <div class="foot"><span>Penumbra Royale</span><span class="rub">Punto 7 · Demostración</span></div>
+  </section>
+
+  <!-- 14 -->
+  <section class="slide center">
+    <h2>Conclusiones</h2>
+    <div class="kpis">
+      <div class="kpi"><span class="big-num">3</span><small>MICROSERVICIOS (BFF + 2)</small></div>
+      <div class="kpi"><span class="big-num">4</span><small>TECNOLOGÍAS · 2 LENGUAJES</small></div>
+      <div class="kpi"><span class="big-num">42</span><small>PRUEBAS UNITARIAS</small></div>
+      <div class="kpi"><span class="big-num">≥82%</span><small>COBERTURA EN CADA CAPA</small></div>
+    </div>
+    <ul style="margin-top:1.4rem">
+      <li>Descomposición <b>por dominio</b> justificada; <b>BFF</b> que agrega.</li>
+      <li><b>REST</b> + <b>JPA</b> + <b>procedimiento almacenado</b> en PostgreSQL.</li>
+      <li><b>Patrones</b> aplicados que elevan calidad y mantenibilidad.</li>
+      <li>Todo <b>orquestado con Docker</b> y verificado de punta a punta.</li>
+    </ul>
+    <p class="sub" style="margin-top:1.5rem">¡Gracias! ¿Preguntas?</p>
+    <div class="foot"><span>Penumbra Royale</span><span class="rub">Cierre</span></div>
+  </section>
+
+</div>
+<div class="hint">← → o espacio para navegar · F11 pantalla completa · Ctrl+P → PDF</div>
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  let i = 0;
+  const bar = document.getElementById('bar');
+  function show(n){
+    i = Math.max(0, Math.min(slides.length-1, n));
+    slides.forEach((s,k)=>s.classList.toggle('active', k===i));
+    bar.style.width = ((i+1)/slides.length*100)+'%';
+  }
+  document.addEventListener('keydown', e=>{
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown') show(i+1);
+    else if(e.key==='ArrowLeft'||e.key==='PageUp') show(i-1);
+    else if(e.key==='Home') show(0);
+    else if(e.key==='End') show(slides.length-1);
+  });
+  document.getElementById('deck').addEventListener('click', e=>{
+    if(e.clientX > window.innerWidth*0.5) show(i+1); else show(i-1);
+  });
+  show(0);
+</script>
+</body>
+</html>

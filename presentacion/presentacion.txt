@@ -1,0 +1,229 @@
+========================================================================
+  PENUMBRA ROYALE — Reingeniería a una arquitectura de MICROSERVICIOS
+  Presentación (14 diapositivas · versión en texto)
+========================================================================
+
+
+── DIAPOSITIVA 1 · PORTADA ────────────────────────────────────────────
+PENUMBRA ROYALE
+Reingeniería a una arquitectura de microservicios
+Tecnologías: React + Vite · BFF (Node/Express) · Java (Spring Boot · JPA)
+             · Node (Express) · PostgreSQL
+[Tu nombre] · [Asignatura] · 2026
+
+
+── DIAPOSITIVA 2 · EL ENCARGO DEL CLIENTE ─────────────────────────────
+Requisitos técnicos:
+  1. Arquitectura de microservicios: un BFF y dos microservicios.
+  2. Frontend con framework moderno + backend en distintos lenguajes.
+  3. Integración por API REST y persistencia con JPA o procedimientos
+     almacenados.
+  4. Pruebas unitarias con ≥60% de cobertura y patrones de diseño.
+
+El producto:
+  Un juego RTS de horror estilo Clash Royale: dos torres, río con puentes,
+  despliegue de cartas por elixir, mecánica de "cordura", cuentas, ranking
+  y progresión (oro, cofres, niveles de carta, ligas).
+
+  La lógica del juego ya existía como MONOLITO. El reto: REESTRUCTURARLA en
+  un sistema distribuido que cumpla el encargo.
+
+
+── DIAPOSITIVA 3 · TÉCNICA DE IDEACIÓN (Rúbrica: punto 5) ──────────────
+Se aplicó DESCOMPOSICIÓN POR DOMINIO (Domain-Driven Decomposition): partir
+el sistema por contextos acotados (bounded contexts) con datos y ciclos de
+vida propios.
+
+  · game-service  → Identidad y resultados competitivos (cuentas, ranking).
+    Integridad fuerte, transacciones, consultas agregadas.
+    ⇒ Java + Spring Boot + JPA (tipado fuerte, madurez).
+
+  · progression-service → Economía del jugador (oro, cofres, colección,
+    ligas). Estado mutable por jugador, iteración ágil.
+    ⇒ Node + Express (rápido, JSON nativo).
+
+¿Por qué un BFF? El frontend necesita UNA sola API cohesionada y no debe
+conocer la topología interna. El BFF AGREGA: "registrar partida" = persistir
+en game-service Y premiar en progression-service, en una única llamada.
+
+
+── DIAPOSITIVA 4 · ARQUITECTURA (Rúbrica: puntos 1 y 7) ────────────────
+   navegador ──▶  BFF  (Node/Express, :8080)        Backend For Frontend
+   (React SPA)     · sirve el SPA React              · punto único de entrada
+                   · agrega los microservicios       · patrón API Gateway
+                        │ REST            │ REST
+          ┌─────────────▼────┐       ┌────▼──────────────────────┐
+          │  game-service     │       │  progression-service       │
+          │  Java 21 + Spring │       │  Node + Express            │
+          │  Boot + JPA :8081 │       │  oro · cofres · ligas :8082│
+          │  · cuentas/rank   │       └───────────┬────────────────┘
+          │  · PROC. ALMAC.   │                   │
+          └─────────┬─────────┘                   │
+                    │  JPA/SQL          SQL        │
+                    └──────────┬───────────────────┘
+                     ┌─────────▼─────────┐
+                     │   PostgreSQL       │  esquemas: game / progression
+                     └────────────────────┘  + función y procedimiento almac.
+
+
+── DIAPOSITIVA 5 · LENGUAJES Y TECNOLOGÍAS (Rúbrica: punto 6) ──────────
+  Frontend         → React 18 + Vite   (SPA: menú, ranking, colección y el
+                                         motor del juego montado)
+  BFF              → Node + Express     (sirve el SPA y agrega/enruta — API
+                                         Gateway)
+  Microservicio 1  → Java 21·Spring Boot·JPA  (cuentas, ranking + proc. alm.)
+  Microservicio 2  → Node·Express·pg    (progresión)
+  Persistencia     → PostgreSQL 16      (un esquema por servicio; JPA y SPs)
+  Orquestación     → Docker Compose     (un comando levanta todo)
+
+  Integración: HTTP/REST + JSON entre capas. El navegador solo habla con el
+  BFF; el BFF con los microservicios por su nombre de red; los microservicios
+  con PostgreSQL.
+
+
+── DIAPOSITIVA 6 · FRONTEND REACT (Rúbrica: puntos 2 y 6) ──────────────
+Componentes: Home · Login · Ranking · Collection · Game (monta un <canvas>
+y ejecuta el motor). Estado con hooks. Cliente API único (api.js) hacia el BFF.
+
+Reutilización del motor: la lógica pura del juego (combate, IA, render) se
+copió en src/engine/ y un controlador la dirige SIN acoplarse al DOM. React
+posee el ciclo de vida; el motor dibuja en el canvas y emite el HUD por
+callback.
+
+  // Game.jsx — montar el motor en React
+  useEffect(() => {
+    const engine = createEngine(canvasRef.current, {
+      difficulty, cardLevels, audio,
+      onHud: setHud,                 // HUD → estado React
+      onEnd: async (r) => { await api.submitScore(r); },  // → BFF
+    });
+    engine.start();
+    return () => engine.stop();
+  }, []);
+
+
+── DIAPOSITIVA 7 · BFF Y AGREGACIÓN (Rúbrica: punto 7) ─────────────────
+Una sola llamada del frontend se REPARTE a los dos microservicios y el BFF
+COMBINA las respuestas. El frontend no sabe que hay dos servicios detrás.
+
+  // bff/src/api/gateway.js — POST /api/scores
+  const scoreRes = await forward(gameBase, '/scores', {method:'POST', body});
+  const player   = scoreRes.data.score.player;              // nombre verificado
+  const award    = await forward(progressionBase, '/progress/award', {
+    method:'POST', body:{ player, result, crownsFor } });
+  res.json({ ...scoreRes.data, progress: award.progress, reward: award.reward });
+
+Verificado en vivo: una llamada devolvió score:2155, rank:1 (game-service) +
+reward:{gold:25, trophies:30, chest:'gold'} (progression-service).
+
+
+── DIAPOSITIVA 8 · JAVA: JPA + PROC. ALMACENADO (Rúbrica: punto 3) ─────
+Persistencia con JPA (Spring Data):
+  interface ScoreRepository extends JpaRepository<Score, Long> {
+    long countByScoreGreaterThan(int s);
+  }
+
+Procedimiento / función almacenada (PostgreSQL):
+  CREATE FUNCTION game.fn_rank_of(p_score INT) RETURNS INT AS $$
+    SELECT COUNT(*)+1 FROM game.scores WHERE score > p_score;
+  $$ LANGUAGE sql;
+
+Capas y patrones:
+  · Controller → Service → Repository → BD
+  · DTO (records) en las fronteras
+  · Strategy: ScoreCalculator (fórmula intercambiable)
+  · Factory: ScoreFactory (valida y crea la entidad)
+  · Inyección de dependencias por constructor (Spring)
+
+La puntuación se calcula EN EL SERVIDOR (no se confía en el cliente):
+anti-trampa y coherencia del ranking.
+
+
+── DIAPOSITIVA 9 · NODE: PROGRESIÓN (Rúbrica: puntos 1 y 6) ────────────
+Responsabilidad: oro y trofeos por partida · cofres y su botín · niveles de
+carta (consumen cartas + oro) · ligas por trofeos.
+
+Capas y patrones:
+  · Routes → Service → Repository (pg)
+  · Factory: chestFactory con RNG inyectable
+  · Inyección del pool de PostgreSQL
+
+  // service: otorgar recompensas
+  async awardMatch(player, { result, crownsFor }) {
+    const p = await loadProfile(player);
+    p.gold     += goldForResult(result);
+    p.trophies  = Math.max(0, p.trophies + trophyDelta(result));
+    if (p.chests.length < CAP) p.chests.push(chestForResult(result, crownsFor));
+    await save(p);
+    return { progress: publicProfile(p), reward };
+  }
+
+
+── DIAPOSITIVA 10 · INTEGRACIÓN Y ESCALABILIDAD (Rúbrica: punto 7) ─────
+Un flujo de punta a punta:
+  1. El jugador termina una partida en React.
+  2. React → POST /api/scores al BFF.
+  3. BFF → game-service (persiste + rank con JPA).
+  4. BFF → progression-service (oro/cofre).
+  5. BFF combina y responde; React actualiza HUD y colección.
+
+¿Por qué escala?
+  · Cada servicio se despliega y escala por separado (réplicas independientes).
+  · Base de datos por servicio (esquemas aislados): sin acoplamiento de datos.
+  · El BFF desacopla al frontend: se añaden servicios sin tocar el cliente.
+  · Contenedores stateless (estado externalizable).
+  → docker compose up --build levanta los 4 servicios + PostgreSQL.
+
+
+── DIAPOSITIVA 11 · PRUEBAS Y COBERTURA ≥60% (Rúbrica: punto 8) ────────
+  Componente            Framework                     Tests   Cobertura
+  ─────────────────────────────────────────────────────────────────────
+  game-service          JUnit 5 + Spring + H2          14      88.6%
+  progression-service   Vitest + pg-mem               10      96.2%
+  bff                   Vitest + supertest             5      84.2%
+  frontend              Vitest + Testing Library      13      82.3%
+
+Las pruebas NO dependen de una BD real: game-service usa H2 y
+progression-service usa pg-mem (Postgres en memoria), gracias a la inyección
+de dependencias. JaCoCo FALLA el build si la cobertura baja del 60% →
+calidad garantizada por el pipeline.
+
+
+── DIAPOSITIVA 12 · PATRONES DE DISEÑO (Rúbrica: punto 8) ──────────────
+  Patrón                    Dónde                    Qué mejora
+  ─────────────────────────────────────────────────────────────────────
+  BFF / API Gateway         bff/gateway.js           Desacopla front/servicios
+  Repository                Spring Data JPA · pg     Aísla el acceso a datos
+  DTO                       records / respuestas     Contratos claros
+  Service Layer             *Service                 Lógica centralizada
+  Strategy                  ScoreCalculator          Fórmula intercambiable
+  Factory                   ScoreFactory·chestFactory Creación validada, testeable
+  Inyección de dependencias Spring · pool/fetch      Bajo acoplamiento (H2/pg-mem)
+
+  En conjunto: bajo acoplamiento, alta cohesión y mantenibilidad.
+
+
+── DIAPOSITIVA 13 · DEMO EN VIVO (Rúbrica: punto 7) ────────────────────
+  1. docker compose up --build → 4 servicios + PostgreSQL en segundos.
+  2. Abrir http://localhost:8080 → Home de React.
+  3. Jugar una partida (el motor corre dentro de React) → se registra vía BFF.
+  4. Ranking: la partida aparece (game-service + JPA).
+  5. Colección: oro, trofeos, liga y cofre otorgados (progression-service).
+  6. Procedimiento almacenado: GET :8081/scores/rank-sp?score=100 → {rank}.
+  7. Agregación del BFF en la respuesta de /api/scores.
+
+  Plan B (sin red/Docker): mvn verify y npm run coverage muestran tests y
+  cobertura.
+
+
+── DIAPOSITIVA 14 · CONCLUSIONES ──────────────────────────────────────
+  3 microservicios (BFF + 2)   ·   4 tecnologías · 2 lenguajes
+  42 pruebas unitarias         ·   ≥82% de cobertura en cada capa
+
+  · Descomposición por dominio justificada; BFF que agrega.
+  · REST + JPA + procedimiento almacenado en PostgreSQL.
+  · Patrones de diseño que elevan calidad y mantenibilidad.
+  · Todo orquestado con Docker y verificado de punta a punta.
+
+  ¡Gracias! ¿Preguntas?
+========================================================================

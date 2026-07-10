@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<title>Penumbra Royale — Arquitectura y Buenas Prácticas</title>
+<style>
+  :root{ --ink:#1a1a24; --muted:#5a5a68; --line:#d8d8e0; --acc:#6a3aa0; --acc2:#2a6ac0;
+         --java:#c9601f; --node:#2f8f3f; --react:#1f8fb0; --pg:#2f6aa0; --ok:#2a8a4a; --bg:#fff; --soft:#f4f2fa; }
+  *{box-sizing:border-box}
+  body{margin:0;background:#eceaf2;color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif;font-size:12px;line-height:1.55}
+  .page{background:var(--bg);width:820px;min-height:1160px;margin:18px auto;padding:46px 54px;box-shadow:0 2px 14px #0002;position:relative}
+  h1{font-size:26px;color:var(--acc);margin:0 0 2px}
+  h2{font-size:17px;color:var(--acc);border-bottom:2px solid var(--acc);padding-bottom:5px;margin:26px 0 12px}
+  h3{font-size:13px;color:var(--acc2);margin:16px 0 5px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 4px}
+  .lead{color:var(--muted)}
+  code{font-family:"Cascadia Code",Consolas,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;font-size:11px;color:#4a2a80}
+  .diagram{font-family:"Cascadia Code",Consolas,monospace;white-space:pre;font-size:10.5px;line-height:1.35;
+           background:#0f0b1c;color:#cfe0f5;border-radius:10px;padding:16px 18px}
+  table{border-collapse:collapse;width:100%;margin:6px 0 4px;font-size:11px}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:var(--soft);color:var(--acc);font-size:10.5px;letter-spacing:.3px}
+  td b{color:var(--ink)}
+  .card{border:1px solid var(--line);border-left:4px solid var(--acc2);border-radius:8px;padding:9px 12px;margin:7px 0;background:#fbfaff}
+  .card h4{margin:0 0 3px;font-size:12.5px;color:var(--ink)}
+  .card .where{color:var(--muted);font-size:10.5px}
+  .card .why{color:#3a3a48}
+  .pill{display:inline-block;padding:1px 8px;border-radius:20px;font-size:10px;border:1px solid var(--line);margin:1px}
+  .pill.java{color:var(--java);border-color:var(--java)} .pill.node{color:var(--node);border-color:var(--node)}
+  .pill.react{color:var(--react);border-color:var(--react)} .pill.pg{color:var(--pg);border-color:var(--pg)}
+  .foot{position:absolute;bottom:20px;left:54px;right:54px;border-top:1px solid var(--line);padding-top:6px;
+        color:#9a9aa8;font-size:9.5px;display:flex;justify-content:space-between}
+  ul{margin:4px 0 4px 18px;padding:0} li{margin:2px 0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .ok{color:var(--ok);font-weight:bold}
+  @media print{
+    @page{size:A4;margin:0}
+    body{background:#fff}
+    .page{width:auto;min-height:auto;margin:0;box-shadow:none;padding:42px 46px;page-break-after:always}
+    .page:last-child{page-break-after:auto}
+  }
+</style>
+</head>
+<body>
+
+<!-- PÁGINA 1 · ARQUITECTURA -->
+<section class="page">
+  <h1>Penumbra Royale</h1>
+  <p class="sub">Arquitectura del sistema y buenas prácticas de diseño</p>
+  <p class="lead">Juego RTS reestructurado en una <b>arquitectura de microservicios</b>: frontend
+  <span class="pill react">React + Vite</span>, un <span class="pill node">BFF (Node/Express)</span> y dos
+  microservicios en lenguajes distintos <span class="pill java">Java · Spring Boot · JPA</span>
+  <span class="pill node">Node · Express</span> sobre <span class="pill pg">PostgreSQL</span>, todo orquestado con Docker.</p>
+
+  <h2>1 · Diagrama de la arquitectura (4 capas)</h2>
+  <div class="diagram">                      http://localhost:8080  (único punto de entrada)
+  ┌──────────────┐
+  │  NAVEGADOR   │  React SPA (Home · Login · Ranking · Colección · Juego)
+  │  (cliente)   │
+  └──────┬───────┘
+         │  HTTP/REST + JSON      (el cliente SOLO conoce al BFF)
+         ▼
+  ┌───────────────────────────────────────────────────────────┐
+  │  BFF · Node/Express  :8080     Backend For Frontend / Gateway│
+  │  · sirve el SPA (build de React)                             │
+  │  · enruta  /api/*  →  microservicios                         │
+  │  · AGREGA (p. ej. /api/scores = game-service + progression)  │
+  └───────┬───────────────────────────────────┬────────────────┘
+          │ /api/register /api/scores…         │ /api/progress /api/progress/*
+          ▼                                    ▼
+  ┌───────────────────────┐          ┌────────────────────────────┐
+  │  game-service          │          │  progression-service        │
+  │  Java 21 · Spring Boot │          │  Node · Express · pg        │
+  │  · cuentas, ranking    │          │  · oro, cofres, niveles     │
+  │  · JPA + PROC. ALMAC.  │          │  · ligas                    │
+  │  :8081                 │          │  :8082                      │
+  └───────────┬───────────┘          └───────────┬────────────────┘
+              │ JPA / SQL                         │ SQL (pg)
+              └──────────────────┬────────────────┘
+                       ┌─────────▼──────────┐
+                       │   PostgreSQL  :5432 │
+                       │   esquema  game     │  users · scores · fn_rank_of()
+                       │   esquema  progression │  progress (JSONB)
+                       └─────────────────────┘</div>
+
+  <h2>2 · Flujo de una petición (registrar una partida)</h2>
+  <table>
+    <tr><th>#</th><th>Paso</th><th>Componente</th></tr>
+    <tr><td>1</td><td>El jugador termina la partida; React llama <code>POST /api/scores</code></td><td>Frontend</td></tr>
+    <tr><td>2</td><td>Reenvía a <code>/scores</code>: persiste la partida y calcula el ranking (JPA)</td><td>BFF → game-service</td></tr>
+    <tr><td>3</td><td>Toma el nombre <b>verificado</b> y llama a <code>/progress/award</code></td><td>BFF → progression-service</td></tr>
+    <tr><td>4</td><td>Asigna oro, trofeos y cofre; devuelve el perfil actualizado</td><td>progression-service</td></tr>
+    <tr><td>5</td><td><b>Combina</b> ambas respuestas en un solo JSON y responde</td><td>BFF</td></tr>
+    <tr><td>6</td><td>React actualiza el HUD, el ranking y la colección</td><td>Frontend</td></tr>
+  </table>
+
+  <div class="foot"><span>Penumbra Royale · Arquitectura</span><span>Pág. 1</span></div>
+</section>
+
+<!-- PÁGINA 2 · BUENAS PRÁCTICAS: ARQUITECTURA + PATRONES -->
+<section class="page">
+  <h2>3 · Buenas prácticas de ARQUITECTURA</h2>
+
+  <div class="card"><h4>Descomposición por dominio (bounded contexts)</h4>
+    <div class="where">Dónde: separación game-service (identidad/competición) vs progression-service (economía).</div>
+    <div class="why">Cada servicio tiene una <b>única responsabilidad</b>, sus datos y su ciclo de vida → alta cohesión, bajo acoplamiento.</div></div>
+
+  <div class="card"><h4>Patrón BFF / API Gateway</h4>
+    <div class="where">Dónde: <code>bff/src/api/gateway.js</code>.</div>
+    <div class="why">Un <b>punto único de entrada</b> que agrega y enruta. El frontend no conoce la topología interna: se pueden añadir/cambiar servicios sin tocar el cliente.</div></div>
+
+  <div class="card"><h4>Database-per-service (aislamiento de datos)</h4>
+    <div class="where">Dónde: esquemas <code>game</code> y <code>progression</code> en <code>db/init.sql</code>.</div>
+    <div class="why">Ningún servicio lee las tablas de otro → los datos quedan <b>encapsulados</b> tras su API.</div></div>
+
+  <div class="card"><h4>Servicios stateless + configuración externalizada (12-factor)</h4>
+    <div class="where">Dónde: variables de entorno en <code>docker-compose.yml</code>; <code>application.yml</code>, <code>config.js</code>, <code>index.js</code>.</div>
+    <div class="why">Sin estado en memoria imprescindible → cada servicio se puede <b>replicar y escalar</b> horizontalmente.</div></div>
+
+  <div class="card"><h4>Contratos REST/JSON entre capas</h4>
+    <div class="where">Dónde: todas las rutas <code>/api/*</code> y los controllers.</div>
+    <div class="why">Comunicación por interfaces estables e independientes del lenguaje (Java ↔ Node ↔ React).</div></div>
+
+  <h2>4 · PATRONES DE DISEÑO aplicados</h2>
+  <table>
+    <tr><th>Patrón</th><th>Dónde</th><th>Qué aporta</th></tr>
+    <tr><td><b>BFF / API Gateway</b></td><td><code>bff/api/gateway.js</code></td><td>Desacopla frontend de los servicios</td></tr>
+    <tr><td><b>Repository</b></td><td><code>ScoreRepository</code>, <code>UserRepository</code> (JPA) · <code>progressRepository.js</code></td><td>Aísla el acceso a datos; testeable</td></tr>
+    <tr><td><b>DTO</b></td><td><code>dto/*.java</code> (records) · respuestas Node</td><td>Contratos claros en las fronteras</td></tr>
+    <tr><td><b>Service Layer</b></td><td><code>ScoreService</code>, <code>AccountService</code> · <code>progressionService.js</code></td><td>Lógica de negocio centralizada</td></tr>
+    <tr><td><b>Strategy</b></td><td><code>ScoreCalculator</code> / <code>DefaultScoreCalculator</code></td><td>Fórmula de puntuación intercambiable</td></tr>
+    <tr><td><b>Factory</b></td><td><code>ScoreFactory</code> · <code>chestFactory.js</code></td><td>Creación validada; RNG inyectable (testeable)</td></tr>
+    <tr><td><b>Inyección de dependencias</b></td><td>Spring (constructor) · <code>pool</code>/<code>fetch</code> inyectados en Node</td><td>Bajo acoplamiento → pruebas con H2/pg-mem</td></tr>
+    <tr><td><b>Singleton (gestionado)</b></td><td><code>SessionStore</code> (bean) · <code>audio</code> (cliente)</td><td>Instancia única controlada por el contenedor</td></tr>
+  </table>
+
+  <div class="foot"><span>Penumbra Royale · Buenas prácticas</span><span>Pág. 2</span></div>
+</section>
+
+<!-- PÁGINA 3 · BACKEND, SEGURIDAD, TESTING -->
+<section class="page">
+  <h2>5 · Buenas prácticas de BACKEND y código</h2>
+  <div class="grid2">
+    <div class="card"><h4>Arquitectura en capas</h4>
+      <div class="why">Controller → Service → Repository → BD, en <b>ambos</b> microservicios. Cada capa con una sola razón para cambiar.</div></div>
+    <div class="card"><h4>Validación y cálculo en el servidor</h4>
+      <div class="why">La puntuación se calcula en game-service (<code>ScoreFactory</code>/<code>ScoreCalculator</code>); no se confía en el cliente.</div></div>
+    <div class="card"><h4>Manejo centralizado de errores</h4>
+      <div class="why">Java: <code>@RestControllerAdvice</code> (<code>GlobalExceptionHandler</code>). Node: middleware de error en Express → respuestas JSON homogéneas.</div></div>
+    <div class="card"><h4>Transaccionalidad</h4>
+      <div class="why"><code>@Transactional</code> en los servicios Java para operaciones atómicas.</div></div>
+    <div class="card"><h4>Configuración centralizada del juego</h4>
+      <div class="why">Balance en <code>engine/config/</code> (cards, settings, progression): sin “números mágicos” dispersos.</div></div>
+    <div class="card"><h4>Funciones puras y motor desacoplado</h4>
+      <div class="why">La lógica del juego (combate, IA) es pura y sin DOM → reutilizable y fácil de probar.</div></div>
+  </div>
+
+  <h2>6 · Buenas prácticas de SEGURIDAD</h2>
+  <table>
+    <tr><th>Práctica</th><th>Dónde</th><th>Por qué</th></tr>
+    <tr><td>Hash de contraseñas <b>PBKDF2</b> + sal por usuario</td><td><code>PasswordHasher.java</code></td><td>Las contraseñas nunca se guardan en claro</td></tr>
+    <tr><td>Comparación en <b>tiempo constante</b></td><td><code>PasswordHasher.matches()</code></td><td>Evita ataques de temporización</td></tr>
+    <tr><td>Identidad <b>verificada por token</b></td><td><code>SessionStore</code> · <code>/scores</code></td><td>Evita suplantar el nombre en el ranking</td></tr>
+    <tr><td>Puntuación calculada en el <b>servidor</b></td><td><code>ScoreCalculator</code></td><td>Anti-trampa y coherencia del ranking</td></tr>
+    <tr><td><b>Sanitización</b> de entradas + clamps</td><td><code>ScoreFactory.sanitizePlayer()</code></td><td>Nombres/valores válidos y acotados</td></tr>
+  </table>
+
+  <h2>7 · Buenas prácticas de PRUEBAS y calidad</h2>
+  <div class="grid2">
+    <div class="card"><h4>Cobertura garantizada por el pipeline</h4>
+      <div class="why"><b>JaCoCo</b> rompe el build si baja del 60% (Java); <code>thresholds</code> de cobertura en Vitest (Node/React).</div></div>
+    <div class="card"><h4>Pruebas aisladas de infraestructura</h4>
+      <div class="why">game-service usa <b>H2</b>; progression-service usa <b>pg-mem</b> → sin BD real, gracias a la inyección de dependencias.</div></div>
+    <div class="card"><h4>Unitarias + integración</h4>
+      <div class="why">MockMvc (Java), supertest (BFF/Node), Testing Library (React) además de pruebas unitarias puras.</div></div>
+    <div class="card"><h4>Determinismo en las pruebas</h4>
+      <div class="why">RNG <b>inyectable</b> en <code>chestFactory</code> → resultados reproducibles.</div></div>
+  </div>
+  <p class="lead" style="margin-top:6px"><span class="ok">Resultado:</span> 42 pruebas — cobertura
+  <b>88.6%</b> (Java) · <b>96.2%</b> (progression) · <b>84.2%</b> (BFF) · <b>82.3%</b> (frontend).</p>
+
+  <div class="foot"><span>Penumbra Royale · Buenas prácticas</span><span>Pág. 3</span></div>
+</section>
+
+<!-- PÁGINA 4 · DEVOPS, FRONTEND, RESUMEN -->
+<section class="page">
+  <h2>8 · Buenas prácticas de DEVOPS / contenedores</h2>
+  <table>
+    <tr><th>Práctica</th><th>Dónde</th><th>Beneficio</th></tr>
+    <tr><td><b>Dockerfiles multi-etapa</b></td><td><code>bff/Dockerfile</code>, <code>game-service/Dockerfile</code></td><td>Imágenes finales pequeñas (build ≠ runtime)</td></tr>
+    <tr><td><code>.dockerignore</code></td><td>raíz y por servicio</td><td>No copiar <code>node_modules</code>/<code>target</code> a las imágenes</td></tr>
+    <tr><td><b>Healthcheck + depends_on</b></td><td><code>docker-compose.yml</code></td><td>Arranque ordenado (los servicios esperan a Postgres sano)</td></tr>
+    <tr><td><b>Un solo comando</b></td><td><code>docker compose up --build</code></td><td>Levanta todo el sistema de forma reproducible</td></tr>
+    <tr><td><b>Volumen persistente</b></td><td><code>pgdata</code></td><td>Los datos sobreviven a reinicios</td></tr>
+    <tr><td><b>Config por entorno</b> (12-factor)</td><td>variables <code>DB_*</code>, <code>*_URL</code></td><td>Mismo binario en dev/prod, sin recompilar</td></tr>
+  </table>
+
+  <h2>9 · Buenas prácticas de FRONTEND</h2>
+  <div class="grid2">
+    <div class="card"><h4>Componentes con responsabilidad única</h4>
+      <div class="why">Home, Login, Ranking, Collection, Game — cada uno una vista/función clara.</div></div>
+    <div class="card"><h4>Separación motor / UI</h4>
+      <div class="why">El motor del juego (<code>engine/</code>) no toca el DOM; React posee el ciclo de vida y recibe el HUD por callback.</div></div>
+    <div class="card"><h4>Cliente de red único</h4>
+      <div class="why"><code>api.js</code> concentra las llamadas; la única dependencia del frontend es el BFF.</div></div>
+    <div class="card"><h4>Estado con hooks + limpieza</h4>
+      <div class="why"><code>useEffect</code> con <code>return () =&gt; engine.stop()</code> evita fugas al desmontar.</div></div>
+  </div>
+
+  <h2>10 · Resumen ejecutivo</h2>
+  <table>
+    <tr><th>Requisito del cliente</th><th>Cómo se cumple</th></tr>
+    <tr><td>Microservicios: BFF + 2 microservicios</td><td>BFF (Node) + game-service (Java) + progression-service (Node) <span class="ok">✓</span></td></tr>
+    <tr><td>Frontend moderno + backend políglota</td><td>React · Java · Node <span class="ok">✓</span></td></tr>
+    <tr><td>REST + JPA o procedimientos almacenados</td><td>REST + JPA + <code>fn_rank_of</code> (SP) <span class="ok">✓</span></td></tr>
+    <tr><td>Pruebas ≥60% + patrones de diseño</td><td>42 pruebas, ≥82% por capa + 8 patrones <span class="ok">✓</span></td></tr>
+  </table>
+
+  <div class="foot"><span>Penumbra Royale · Arquitectura y buenas prácticas</span><span>Pág. 4</span></div>
+</section>
+
+</body>
+</html>

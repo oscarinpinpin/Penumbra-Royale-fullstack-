@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    # H2 en memoria con el esquema GAME creado al conectar (equivale a Postgres).
+    url: jdbc:h2:mem:gamedb;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;INIT=CREATE SCHEMA IF NOT EXISTS GAME
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      # En pruebas Hibernate crea las tablas a partir de las entidades.
+      ddl-auto: create-drop
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: GAME
